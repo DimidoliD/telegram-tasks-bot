@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест Frontend API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .task-info {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Тест Frontend API</h1>
+        <p>Этот пример показывает, как правильно использовать backend API для создания задач.</p>
+        
+        <form id="taskForm">
+            <div class="form-group">
+                <label for="title">Название задачи:</label>
+                <input type="text" id="title" value="Тестовая задача" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Описание:</label>
+                <textarea id="description" rows="3">Описание тестовой задачи</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="assigneeId">ID исполнителя:</label>
+                <input type="text" id="assigneeId" value="394212832" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="creatorId">ID создателя:</label>
+                <input type="text" id="creatorId" value="211004277" required>
+            </div>
+            
+            <button type="submit">Создать задачу</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'http://localhost:3000';
+        
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                assignee_id: document.getElementById('assigneeId').value,
+                creator_id: document.getElementById('creatorId').value
+            };
+            
+            try {
+                const result = await createTask(formData);
+                showResult('success', '✅ Задача создана успешно!', result);
+            } catch (error) {
+                showResult('error', '❌ Ошибка создания задачи: ' + error.message);
+            }
+        });
+        
+        async function createTask(taskData) {
+            const response = await fetch(`${BACKEND_URL}/tasks`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(taskData)
+            });
+            
+            const result = await response.json();
+            
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+            
+            return result;
+        }
+        
+        function showResult(type, message, data = null) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            
+            let html = `<strong>${message}</strong>`;
+            
+            if (data) {
+                html += `
+                    <div class="task-info">
+                        <strong>Информация о задаче:</strong><br>
+                        ID: ${data.task.id}<br>
+                        Название: ${data.task.title}<br>
+                        Статус: ${data.task.status}<br>
+                        Исполнитель: ${data.task.assignee_username}<br>
+                        Создатель: ${data.task.creator_username}
+                    </div>
+                `;
+                
+                if (data.notification) {
+                    const notificationClass = data.notification.sent ? 'success' : 'warning';
+                    html += `
+                        <div class="result ${notificationClass}" style="margin-top: 10px;">
+                            <strong>Статус уведомления:</strong><br>
+                            ${data.notification.message}
+                        </div>
+                    `;
+                }
+            }
+            
+            resultDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

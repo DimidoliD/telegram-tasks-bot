@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест подключения к Backend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .warning {
+            background: #fff3cd;
+            border-color: #ffeaa7;
+            color: #856404;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Тест подключения к Backend</h1>
+        <p>Этот тест поможет проверить подключение к backend серверу.</p>
+        
+        <div class="test-section">
+            <h3>1. Проверка доступности сервера</h3>
+            <button onclick="testServerConnection()">Тест подключения</button>
+            <div id="serverTest"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>2. Тест CORS</h3>
+            <button onclick="testCORS()">Тест CORS</button>
+            <div id="corsTest"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>3. Тест создания задачи</h3>
+            <button onclick="testCreateTask()">Создать тестовую задачу</button>
+            <div id="taskTest"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>4. Лог тестов</h3>
+            <button onclick="clearLog()">Очистить лог</button>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'http://localhost:3000';
+        let logContent = '';
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            logContent += `[${timestamp}] ${message}\n`;
+            document.getElementById('log').textContent = logContent;
+        }
+        
+        function clearLog() {
+            logContent = '';
+            document.getElementById('log').textContent = '';
+        }
+        
+        function showResult(elementId, type, message) {
+            const element = document.getElementById(elementId);
+            element.className = `test-section ${type}`;
+            element.innerHTML = `<strong>${message}</strong>`;
+        }
+        
+        async function testServerConnection() {
+            log('🔄 Тестирование подключения к серверу...');
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                log('✅ Сервер доступен!');
+                log(`📋 Ответ сервера: ${JSON.stringify(data, null, 2)}`);
+                showResult('serverTest', 'success', '✅ Сервер доступен!');
+                
+            } catch (error) {
+                log(`❌ Ошибка подключения: ${error.message}`);
+                showResult('serverTest', 'error', `❌ Ошибка подключения: ${error.message}`);
+            }
+        }
+        
+        async function testCORS() {
+            log('🔄 Тестирование CORS...');
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/users`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                log('✅ CORS работает!');
+                log(`📋 Получено пользователей: ${data.users.length}`);
+                showResult('corsTest', 'success', '✅ CORS работает!');
+                
+            } catch (error) {
+                log(`❌ Ошибка CORS: ${error.message}`);
+                showResult('corsTest', 'error', `❌ Ошибка CORS: ${error.message}`);
+            }
+        }
+        
+        async function testCreateTask() {
+            log('🔄 Тестирование создания задачи...');
+            
+            try {
+                const taskData = {
+                    title: 'Тест подключения',
+                    description: 'Проверка работы API',
+                    assignee_id: '394212832',
+                    creator_id: '211004277'
+                };
+                
+                const response = await fetch(`${BACKEND_URL}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(taskData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    log('✅ Задача создана успешно!');
+                    log(`📋 ID задачи: ${data.task.id}`);
+                    log(`📋 Название: ${data.task.title}`);
+                    log(`📋 Статус уведомления: ${data.notification.message}`);
+                    showResult('taskTest', 'success', '✅ Задача создана успешно!');
+                } else {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                log(`❌ Ошибка создания задачи: ${error.message}`);
+                showResult('taskTest', 'error', `❌ Ошибка создания задачи: ${error.message}`);
+            }
+        }
+        
+        // Автоматический тест при загрузке страницы
+        window.onload = function() {
+            log('🚀 Запуск автоматических тестов...');
+            testServerConnection();
+        };
+    </script>
+</body>
+</html>
